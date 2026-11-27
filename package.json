@@ -1,0 +1,46 @@
+{
+  "name": "ai-core",
+  "version": "0.1.0",
+  "description": "Reusable AI agent engine: prompts, rules, skills, tool execution, sessions, system detection, HTTP server, streaming, security and permissions.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\"",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "agent",
+    "ai",
+    "llm",
+    "tools"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/IT-Kamianets/ai-core.itkamianets.com.git"
+  },
+  "bugs": {
+    "url": "https://github.com/IT-Kamianets/ai-core.itkamianets.com/issues"
+  },
+  "homepage": "https://github.com/IT-Kamianets/ai-core.itkamianets.com#readme",
+  "devDependencies": {
+    "typescript": "^5.6.0",
+    "@types/node": "^22.0.0"
+  }
+}
