@@ -106,6 +106,12 @@ test('knowledge: prompts, rules and skills go into the system prompt; skill.read
 	}
 });
 
+test('the system option is added after the core rules', async () => {
+	const agent = createAgent({ name: 'a', provider: scriptedProvider([]), system: 'The workspace is C:/work.' });
+	const system = await agent.systemPrompt();
+	assert.ok(system.indexOf('The workspace is C:/work.') > system.indexOf(CORE_RULES));
+});
+
 test('missing knowledge folders are fine', async () => {
 	const knowledge = await loadKnowledge({ baseDir: tmpdir(), prompts: 'no-such-folder-xyz' });
 	assert.deepEqual(knowledge, { prompts: [], rules: [], skills: [] });

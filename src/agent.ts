@@ -93,7 +93,7 @@ export class Agent {
 				(this.tools as Map<string, Tool>).set('skill.read', skillTool(knowledge));
 			}
 			const specs = [...this.tools.values()].map((t) => ({ name: t.name, description: t.description, input: t.input }));
-			return { knowledge, specs, system: buildSystemPrompt(this, knowledge) };
+			return { knowledge, specs, system: buildSystemPrompt({ name: this.name, description: this.description, system: o.system }, knowledge) };
 		})();
 		return this.#ready;
 	}
