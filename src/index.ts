@@ -25,6 +25,8 @@ export {
 } from './permissions.js';
 export { loadKnowledge, parseMarkdown, buildSystemPrompt, CORE_RULES, type Knowledge, type KnowledgeDoc } from './knowledge.js';
 export { MemorySessionStore, newSession, newId, summarize, type SessionStore } from './session.js';
+export { FileSessionStore, sessionFolder } from './file-sessions.js';
+export { detectSystem, type SystemInfo, type GpuInfo, type CommandRunner } from './system.js';
 export { chat, type ChatOptions } from './terminal.js';
 export type * from 'ai-api-schema';
 export { SCHEMA_VERSION } from 'ai-api-schema';

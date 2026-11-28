@@ -1,6 +1,6 @@
 {
   "name": "ai-core",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "The agent engine: model providers, tools, prompts, rules, skills, sessions, permissions and an HTTP API with streaming.",
   "license": "MIT",
   "type": "module",

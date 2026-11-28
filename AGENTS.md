@@ -10,8 +10,8 @@ The framework documentation is the source of truth for what this package does:
 - Architecture: https://ai.itkamianets.com/docs/architecture
 - Security: https://ai.itkamianets.com/docs/security
 
-Status: 0.1.0. The agent loop, providers, tools, permissions, knowledge files, terminal chat and one-shot
-runs work; `README.md` documents the API.
+Status: 0.2.0. The agent loop, providers, tools, permissions, knowledge files, terminal chat, one-shot
+runs, sessions on disk and system detection work; `README.md` documents the API.
 
 ## Source map
 
@@ -23,6 +23,8 @@ runs work; `README.md` documents the API.
 | `src/permissions.ts` | `checkPermission`: allow, ask or deny from the tool's access and the policy. |
 | `src/knowledge.ts` | Markdown prompts, rules and skills; `CORE_RULES`; `buildSystemPrompt`. |
 | `src/session.ts` | Session helpers, `SessionStore`, `MemorySessionStore`. |
+| `src/file-sessions.ts` | `FileSessionStore` (one JSON file per session, atomic writes), `sessionFolder`. |
+| `src/system.ts` | `detectSystem`: OS, CPU, GPUs, RAM, disk; external commands are injectable for tests. |
 | `src/terminal.ts` | `chat`: the interactive terminal session. |
 | `src/json-schema.ts` | `validate`: the tool input check (no validator dependency). |
 | `src/testing.ts` | `ai-core/testing`: `scriptedProvider`, `textStep`, `toolStep`. |
@@ -56,8 +58,7 @@ runs work; `README.md` documents the API.
 
 ## Next steps
 
-- 0.2.0: sessions on disk (`FileSessionStore`), `detectSystem()`, MCP client (`mcpTools`), HTTP API
-  (`agent.serve()`, on this computer only, with a token).
+- 0.3.0: MCP client (`mcpTools`), HTTP API (`agent.serve()`, on this computer only, with a token).
 - Security review before the first public release.
 
 ## Writing and commits

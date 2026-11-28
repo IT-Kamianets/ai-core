@@ -3,9 +3,9 @@
 The agent engine of the [IT Kamianets AI Framework](https://ai.itkamianets.com) (AI ITKP): model
 providers, tools, prompts, rules, skills, sessions, permissions and streaming. Layer **Core**.
 
-> Status: **0.1.0**. The agent loop, providers, tools, permissions, knowledge files, terminal chat and
-> one-shot runs work and are tested. Sessions on disk, system detection, the MCP client and the HTTP API
-> come next. Not published to npm.
+> Status: **0.2.0**. The agent loop, providers, tools, permissions, knowledge files, terminal chat,
+> one-shot runs, sessions on disk and system detection work and are tested. The MCP client and the HTTP
+> API come next. Not published to npm.
 
 Every agent built on the framework runs on `ai-core`. It sends the conversation to a model provider, runs
 the tools the model asks for after checking permissions, and streams every step. It knows nothing about
@@ -59,6 +59,8 @@ const { text } = await agent.run('What is in note 7?'); // one task
 | `agent.run(prompt, options?)` | Runs one task in a new session; returns `{ text, stopReason, session, events }`. |
 | `agent.send(session, text, options?)` | One turn as an async generator of `ai-api-schema` events. The building block of `chat`, `run` and the HTTP API. |
 | `agent.createSession()`, `agent.sessions` | Sessions, kept by a `SessionStore` (memory by default). |
+| `FileSessionStore(folder)`, `sessionFolder(name)` | Sessions as JSON files, by default in `~/.<agent>/sessions`. |
+| `detectSystem()` | The OS, CPU, GPUs with video memory (nvidia-smi, Windows, macOS, lspci), RAM and free disk of the agent host. |
 | `agent.info()` | The agent's name, version, model and tools as `AgentInfo`. |
 | `defineTool(definition)` | A tool: name, description, JSON Schema input, access, optional approval summary, `run`. |
 | `defineProvider(definition)` | A model provider; `ai-<provider>` packages are built with it. |
