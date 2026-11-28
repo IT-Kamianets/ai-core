@@ -1,6 +1,6 @@
 {
   "name": "ai-core",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "The agent engine: model providers, tools, prompts, rules, skills, sessions, permissions and an HTTP API with streaming.",
   "license": "MIT",
   "type": "module",
@@ -55,12 +55,15 @@
     "prepare": "npm run build"
   },
   "devDependencies": {
+    "@modelcontextprotocol/server": "^2.4.0",
     "@types/node": "^24.19.4",
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "zod": "^4.6.7"
   },
   "dependencies": {
+    "@modelcontextprotocol/client": "^2.4.0",
     "ai-api-schema": "github:IT-Kamianets/ai-api-schema"
   }
 }

@@ -10,8 +10,8 @@ The framework documentation is the source of truth for what this package does:
 - Architecture: https://ai.itkamianets.com/docs/architecture
 - Security: https://ai.itkamianets.com/docs/security
 
-Status: 0.2.0. The agent loop, providers, tools, permissions, knowledge files, terminal chat, one-shot
-runs, sessions on disk and system detection work; `README.md` documents the API.
+Status: 0.3.0. The agent loop, providers, tools, permissions, knowledge files, terminal chat, one-shot
+runs, sessions on disk, system detection, the MCP client and the HTTP API work; `README.md` documents the API.
 
 ## Source map
 
@@ -25,6 +25,8 @@ runs, sessions on disk and system detection work; `README.md` documents the API.
 | `src/session.ts` | Session helpers, `SessionStore`, `MemorySessionStore`. |
 | `src/file-sessions.ts` | `FileSessionStore` (one JSON file per session, atomic writes), `sessionFolder`. |
 | `src/system.ts` | `detectSystem`: OS, CPU, GPUs, RAM, disk; external commands are injectable for tests. |
+| `src/mcp.ts` | `mcpTools`: MCP client (stdio, Streamable HTTP) on `@modelcontextprotocol/client` v2; names and access from annotations. |
+| `src/http.ts` | `serve`: the ai-api-schema HTTP API on `node:http`; token, SSE, approvals, cancel, CORS. |
 | `src/terminal.ts` | `chat`: the interactive terminal session. |
 | `src/json-schema.ts` | `validate`: the tool input check (no validator dependency). |
 | `src/testing.ts` | `ai-core/testing`: `scriptedProvider`, `textStep`, `toolStep`. |
@@ -58,7 +60,8 @@ runs, sessions on disk and system detection work; `README.md` documents the API.
 
 ## Next steps
 
-- 0.3.0: MCP client (`mcpTools`), HTTP API (`agent.serve()`, on this computer only, with a token).
+- Pairing for apps (how an app gets the token) and remote access, after the security questions are answered.
+- Context limits: trim or summarize long sessions before they exceed the model's window.
 - Security review before the first public release.
 
 ## Writing and commits

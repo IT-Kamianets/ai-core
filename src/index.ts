@@ -28,6 +28,8 @@ export { MemorySessionStore, newSession, newId, summarize, type SessionStore } f
 export { FileSessionStore, sessionFolder } from './file-sessions.js';
 export { detectSystem, type SystemInfo, type GpuInfo, type CommandRunner } from './system.js';
 export { chat, type ChatOptions } from './terminal.js';
+export { serve, type ServeOptions, type AgentServer } from './http.js';
+export { mcpTools, mcpToolName, accessFromAnnotations, resultText, type McpServerOptions, type McpToolset, type McpToolInfo } from './mcp.js';
 export type * from 'ai-api-schema';
 export { SCHEMA_VERSION } from 'ai-api-schema';
 

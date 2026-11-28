@@ -7,6 +7,7 @@ import type { Provider, ToolSpec } from './provider.js';
 import { MemorySessionStore, newId, newSession, now, titleFrom, type SessionStore } from './session.js';
 import { defineTool, type Tool, type ToolOutput } from './tool.js';
 import { chat, type ChatOptions } from './terminal.js';
+import { serve, type AgentServer, type ServeOptions } from './http.js';
 
 export interface AgentOptions {
 	name: string;
@@ -255,6 +256,11 @@ export class Agent {
 	/** Starts an interactive session in the terminal. */
 	chat(options: ChatOptions = {}): Promise<void> {
 		return chat(this, options);
+	}
+
+	/** Starts the HTTP API (ai-api-schema), on this computer only by default, with a bearer token. */
+	serve(options: ServeOptions = {}): Promise<AgentServer> {
+		return serve(this, options);
 	}
 
 	/** Runs one task in a new session and returns the agent's last message. */

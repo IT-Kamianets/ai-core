@@ -3,9 +3,9 @@
 The agent engine of the [IT Kamianets AI Framework](https://ai.itkamianets.com) (AI ITKP): model
 providers, tools, prompts, rules, skills, sessions, permissions and streaming. Layer **Core**.
 
-> Status: **0.2.0**. The agent loop, providers, tools, permissions, knowledge files, terminal chat,
-> one-shot runs, sessions on disk and system detection work and are tested. The MCP client and the HTTP
-> API come next. Not published to npm.
+> Status: **0.3.0**. The agent loop, providers, tools, permissions, knowledge files, terminal chat,
+> one-shot runs, sessions on disk, system detection, the MCP client and the HTTP API work and are tested.
+> The security review comes before the first public release. Not published to npm.
 
 Every agent built on the framework runs on `ai-core`. It sends the conversation to a model provider, runs
 the tools the model asks for after checking permissions, and streams every step. It knows nothing about
@@ -20,7 +20,8 @@ Not on npm yet (the name `ai-core` is taken there). Depend on the repository:
 npm install github:IT-Kamianets/ai-core
 ```
 
-Node.js 24 LTS. One runtime dependency: [`ai-api-schema`](https://github.com/IT-Kamianets/ai-api-schema).
+Node.js 24 LTS. Runtime dependencies: [`ai-api-schema`](https://github.com/IT-Kamianets/ai-api-schema) and the
+official MCP client (`@modelcontextprotocol/client`).
 
 ## An agent
 
@@ -60,6 +61,8 @@ const { text } = await agent.run('What is in note 7?'); // one task
 | `agent.send(session, text, options?)` | One turn as an async generator of `ai-api-schema` events. The building block of `chat`, `run` and the HTTP API. |
 | `agent.createSession()`, `agent.sessions` | Sessions, kept by a `SessionStore` (memory by default). |
 | `FileSessionStore(folder)`, `sessionFolder(name)` | Sessions as JSON files, by default in `~/.<agent>/sessions`. |
+| `mcpTools(server)` | Connects to an MCP server (stdio command or Streamable HTTP URL) and returns its tools as ai-core tools, plus `close()`. |
+| `agent.serve(options?)` | Starts the HTTP API from `ai-api-schema`: 127.0.0.1 only by default, bearer token, SSE event streams, approvals from the app. |
 | `detectSystem()` | The OS, CPU, GPUs with video memory (nvidia-smi, Windows, macOS, lspci), RAM and free disk of the agent host. |
 | `agent.info()` | The agent's name, version, model and tools as `AgentInfo`. |
 | `defineTool(definition)` | A tool: name, description, JSON Schema input, access, optional approval summary, `run`. |
@@ -161,11 +164,37 @@ const result = await agent.run('What is in note 7?');
 // provider.requests holds every request the agent sent.
 ```
 
+## MCP servers
+
+```ts
+const unity = await mcpTools({ name: 'unity', command: 'unity', args: ['mcp'] });
+const agent = createAgent({ name: 'my-agent', provider, tools: [...unity] });
+// ...
+await unity.close();
+```
+
+Tool names get the server's prefix (`unity.scene_read`). What a tool touches comes from its MCP
+annotations: `readOnlyHint` is `read`, `destructiveHint` is `delete`, anything else is `write`, and
+`openWorldHint` adds `network`. Override it with `access`, and pick tools with `include` / `exclude`.
+
+## HTTP API for apps
+
+```ts
+const server = await agent.serve(); // { url: 'http://127.0.0.1:53011', token: '...', close() }
+```
+
+It implements `ai-api-schema`: `GET /v1/info`, sessions, `POST /v1/sessions/{id}/messages` (a
+`text/event-stream` of events), approvals and cancel. Every request needs `Authorization: Bearer <token>`.
+Options: `port`, `token`, `corsOrigins` (web apps allowed from a browser), `approvalTimeoutMs`. Listening
+on anything but this computer needs `host` and `allowRemote: true`; pairing and remote access are still open
+security questions, so keep it local until they are answered.
+
 ## Security
 
 - Privileged work runs on the agent host; every tool declares what it touches; the user approves
   privileged actions; secrets never go to the model or to apps.
-- The HTTP API (next version) listens on this computer only by default.
+- The HTTP API listens on this computer only by default and needs a bearer token; it compares tokens in
+  constant time and limits request bodies to 1 MB.
 - A security review comes before the first public release.
 
 ## Development
