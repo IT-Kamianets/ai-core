@@ -1,7 +1,7 @@
 {
   "name": "ai-core",
-  "version": "0.1.0",
-  "description": "Reusable AI agent engine: prompts, rules, skills, tool execution, sessions, system detection, HTTP server, streaming, security and permissions.",
+  "version": "0.0.0",
+  "description": "The agent engine: model providers, tools, prompts, rules, skills, sessions, permissions and an HTTP API with streaming.",
   "license": "MIT",
   "type": "module",
   "main": "./dist/index.js",
@@ -12,35 +12,44 @@
       "import": "./dist/index.js"
     }
   },
+  "sideEffects": false,
   "files": [
     "dist",
     "README.md",
     "LICENSE"
   ],
   "engines": {
-    "node": ">=20"
+    "node": ">=24"
   },
-  "scripts": {
-    "build": "tsc -p tsconfig.json",
-    "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\"",
-    "prepublishOnly": "npm run build"
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/IT-Kamianets/ai-core.git"
+  },
+  "homepage": "https://ai.itkamianets.com/packages/ai-core",
+  "bugs": {
+    "url": "https://github.com/IT-Kamianets/ai-core/issues"
   },
   "keywords": [
     "agent",
     "ai",
     "llm",
-    "tools"
+    "tools",
+    "mcp",
+    "itkamianets",
+    "ai-itkp"
   ],
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/IT-Kamianets/ai-core.itkamianets.com.git"
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   },
-  "bugs": {
-    "url": "https://github.com/IT-Kamianets/ai-core.itkamianets.com/issues"
+  "scripts": {
+    "clean": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\"",
+    "build": "npm run clean && tsc -p tsconfig.json",
+    "test": "npm run build && node --test \"test/**/*.test.js\"",
+    "prepublishOnly": "npm test"
   },
-  "homepage": "https://github.com/IT-Kamianets/ai-core.itkamianets.com#readme",
   "devDependencies": {
-    "typescript": "^5.6.0",
-    "@types/node": "^22.0.0"
+    "@types/node": "^24.19.4",
+    "typescript": "^7.0.2"
   }
 }
