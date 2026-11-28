@@ -1,9 +1,33 @@
 /**
- * ai-core: The agent engine: model providers, tools, prompts, rules, skills, sessions, permissions and an HTTP API with streaming.
- *
- * Part of the IT Kamianets AI Framework (AI ITKP), https://ai.itkamianets.com/packages/ai-core
- * The repository is initialized; the planned API in README.md is not written yet.
+ * ai-core: the agent engine of the IT Kamianets AI Framework (AI ITKP).
+ * https://ai.itkamianets.com/packages/ai-core
  */
+
+export { Agent, createAgent, type AgentOptions, type RunResult, type TurnOptions } from './agent.js';
+export { defineTool, encodeToolName, decodeToolName, type Tool, type ToolDefinition, type ToolContext, type ToolOutput } from './tool.js';
+export {
+	defineProvider,
+	type Provider,
+	type ProviderDefinition,
+	type ProviderRequest,
+	type ProviderChunk,
+	type SetupIO,
+	type ToolSpec,
+} from './provider.js';
+export { validate, type JsonSchema, type JsonSchemaType } from './json-schema.js';
+export {
+	checkPermission,
+	type Approver,
+	type ApprovalDecision,
+	type ApprovalRequest,
+	type PermissionPolicy,
+	type PermissionVerdict,
+} from './permissions.js';
+export { loadKnowledge, parseMarkdown, buildSystemPrompt, CORE_RULES, type Knowledge, type KnowledgeDoc } from './knowledge.js';
+export { MemorySessionStore, newSession, newId, summarize, type SessionStore } from './session.js';
+export { chat, type ChatOptions } from './terminal.js';
+export type * from 'ai-api-schema';
+export { SCHEMA_VERSION } from 'ai-api-schema';
 
 /** The npm name of this package. */
 export const packageName = 'ai-core';
