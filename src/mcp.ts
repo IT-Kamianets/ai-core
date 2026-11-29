@@ -1,4 +1,4 @@
-import type { Access } from 'ai-api-schema';
+import type { Access } from '@wawjs/ai-api-schema';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import type { JsonSchema } from './json-schema.js';

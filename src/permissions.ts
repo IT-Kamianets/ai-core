@@ -1,4 +1,4 @@
-import type { Access } from 'ai-api-schema';
+import type { Access } from '@wawjs/ai-api-schema';
 import type { Tool } from './tool.js';
 
 /** What the user is asked to approve. */

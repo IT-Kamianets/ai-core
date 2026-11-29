@@ -1,7 +1,7 @@
 import { mkdir, readdir, readFile, rename, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import { join } from 'node:path';
-import type { Session, SessionSummary } from 'ai-api-schema';
+import type { Session, SessionSummary } from '@wawjs/ai-api-schema';
 import { summarize, type SessionStore } from './session.js';
 
 const SAFE_ID = /^[A-Za-z0-9_-]{1,64}$/;

@@ -30,8 +30,8 @@ export { detectSystem, type SystemInfo, type GpuInfo, type CommandRunner } from 
 export { chat, type ChatOptions } from './terminal.js';
 export { serve, type ServeOptions, type AgentServer } from './http.js';
 export { mcpTools, mcpToolName, accessFromAnnotations, resultText, type McpServerOptions, type McpToolset, type McpToolInfo } from './mcp.js';
-export type * from 'ai-api-schema';
-export { SCHEMA_VERSION } from 'ai-api-schema';
+export type * from '@wawjs/ai-api-schema';
+export { SCHEMA_VERSION } from '@wawjs/ai-api-schema';
 
 /** The npm name of this package. */
-export const packageName = 'ai-core';
+export const packageName = '@wawjs/ai-core';

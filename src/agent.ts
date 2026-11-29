@@ -1,5 +1,5 @@
-import type { AgentInfo, DoneEvent, Event, Message, Part, Session, ToolCallPart, ToolResultPart } from 'ai-api-schema';
-import { SCHEMA_VERSION } from 'ai-api-schema';
+import type { AgentInfo, DoneEvent, Event, Message, Part, Session, ToolCallPart, ToolResultPart } from '@wawjs/ai-api-schema';
+import { SCHEMA_VERSION } from '@wawjs/ai-api-schema';
 import { validate } from './json-schema.js';
 import { buildSystemPrompt, loadKnowledge, type Knowledge } from './knowledge.js';
 import { checkPermission, type ApprovalDecision, type Approver, type PermissionPolicy } from './permissions.js';

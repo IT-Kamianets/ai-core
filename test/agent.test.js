@@ -31,7 +31,7 @@ const agentWith = (steps, extra = {}) => {
 	return { provider, agent: createAgent({ name: 'test-agent', provider, tools: [readTool, deleteTool], ...extra }) };
 };
 
-test('the entry point exports the package name', () => assert.equal(packageName, 'ai-core'));
+test('the entry point exports the package name', () => assert.equal(packageName, '@wawjs/ai-core'));
 
 test('a text answer streams text and ends', async () => {
 	const { agent, provider } = agentWith([textStep('Hello there, how can I help?')]);

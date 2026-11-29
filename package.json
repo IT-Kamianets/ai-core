@@ -1,5 +1,5 @@
 {
-  "name": "ai-core",
+  "name": "@wawjs/ai-core",
   "version": "0.3.0",
   "description": "The agent engine: model providers, tools, prompts, rules, skills, sessions, permissions and an HTTP API with streaming.",
   "license": "MIT",
@@ -44,8 +44,7 @@
     "ai-itkp"
   ],
   "publishConfig": {
-    "access": "public",
-    "provenance": true
+    "access": "public"
   },
   "scripts": {
     "clean": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\"",
@@ -64,6 +63,6 @@
   },
   "dependencies": {
     "@modelcontextprotocol/client": "^2.4.0",
-    "ai-api-schema": "github:IT-Kamianets/ai-api-schema"
+    "@wawjs/ai-api-schema": "^0.1.0"
   }
 }

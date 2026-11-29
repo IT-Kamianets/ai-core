@@ -17,17 +17,17 @@ skills come from the agent.
 Not on npm yet (the name `ai-core` is taken there). Depend on the repository:
 
 ```bash
-npm install github:IT-Kamianets/ai-core
+npm install @wawjs/ai-core
 ```
 
-Node.js 24 LTS. Runtime dependencies: [`ai-api-schema`](https://github.com/IT-Kamianets/ai-api-schema) and the
+Node.js 24 LTS. Runtime dependencies: [`@wawjs/ai-api-schema`](https://github.com/IT-Kamianets/ai-api-schema) and the
 official MCP client (`@modelcontextprotocol/client`).
 
 ## An agent
 
 ```ts
-import { createAgent, defineTool } from 'ai-core';
-import { ollama } from 'ai-ollama';
+import { createAgent, defineTool } from '@wawjs/ai-core';
+import { ollama } from '@wawjs/ai-ollama';
 
 const readNote = defineTool({
 	name: 'notes.read',
@@ -132,7 +132,7 @@ Only touch files in the project folder.
 ## Write a provider
 
 ```ts
-import { defineProvider, encodeToolName, decodeToolName } from 'ai-core';
+import { defineProvider, encodeToolName, decodeToolName } from '@wawjs/ai-core';
 
 export const myProvider = (options) =>
 	defineProvider({
@@ -156,7 +156,7 @@ export const myProvider = (options) =>
 ## Test an agent
 
 ```ts
-import { scriptedProvider, textStep, toolStep } from 'ai-core/testing';
+import { scriptedProvider, textStep, toolStep } from '@wawjs/ai-core/testing';
 
 const provider = scriptedProvider([toolStep('notes.read', { id: '7' }), textStep('It says buy milk.')]);
 const agent = createAgent({ name: 'notes', provider, tools: [readNote] });

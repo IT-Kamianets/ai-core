@@ -1,8 +1,8 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import type { ErrorCode, Event } from 'ai-api-schema';
-import { SCHEMA_VERSION, schemas } from 'ai-api-schema';
+import type { ErrorCode, Event } from '@wawjs/ai-api-schema';
+import { SCHEMA_VERSION, schemas } from '@wawjs/ai-api-schema';
 import type { Agent } from './agent.js';
 import { validate, type JsonSchema } from './json-schema.js';
 import type { ApprovalDecision, ApprovalRequest } from './permissions.js';

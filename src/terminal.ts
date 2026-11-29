@@ -1,6 +1,6 @@
 import { createInterface } from 'node:readline';
 import type { Readable, Writable } from 'node:stream';
-import type { Event, Session } from 'ai-api-schema';
+import type { Event, Session } from '@wawjs/ai-api-schema';
 import type { Agent } from './agent.js';
 import type { ApprovalDecision, ApprovalRequest } from './permissions.js';
 

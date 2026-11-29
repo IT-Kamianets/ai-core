@@ -1,4 +1,4 @@
-import type { Message } from 'ai-api-schema';
+import type { Message } from '@wawjs/ai-api-schema';
 import type { JsonSchema } from './json-schema.js';
 
 /** A tool as the model sees it. */

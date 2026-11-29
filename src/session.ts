@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
-import type { Message, Session, SessionSummary } from 'ai-api-schema';
-import { SCHEMA_VERSION } from 'ai-api-schema';
+import type { Message, Session, SessionSummary } from '@wawjs/ai-api-schema';
+import { SCHEMA_VERSION } from '@wawjs/ai-api-schema';
 
 /** Short random ids with a prefix: s_ for sessions, m_ for messages, c_ for tool calls. */
 export const newId = (prefix: string) => `${prefix}_${randomBytes(6).toString('hex')}`;

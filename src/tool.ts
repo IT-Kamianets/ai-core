@@ -1,4 +1,4 @@
-import type { Access } from 'ai-api-schema';
+import type { Access } from '@wawjs/ai-api-schema';
 import type { JsonSchema } from './json-schema.js';
 
 /** What a running tool gets besides its input. */

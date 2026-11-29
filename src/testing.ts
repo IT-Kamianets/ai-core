@@ -1,5 +1,5 @@
 /**
- * Helpers for testing agents and packages without a real model: `import { scriptedProvider } from 'ai-core/testing'`.
+ * Helpers for testing agents and packages without a real model: `import { scriptedProvider } from '@wawjs/ai-core/testing'`.
  */
 import { defineProvider, type Provider, type ProviderChunk, type ProviderRequest } from './provider.js';
 
