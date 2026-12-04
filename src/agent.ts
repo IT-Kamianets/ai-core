@@ -1,10 +1,23 @@
-import type { AgentInfo, DoneEvent, Event, Message, Part, Session, ToolCallPart, ToolResultPart } from '@wawjs/ai-api-schema';
+import type { AgentInfo, DoneEvent, Event, Message, Part, Project, Session, ToolCallPart, ToolResultPart } from '@wawjs/ai-api-schema';
 import { SCHEMA_VERSION } from '@wawjs/ai-api-schema';
+import { mkdir } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { AgentError } from './errors.js';
 import { validate } from './json-schema.js';
 import { buildSystemPrompt, loadKnowledge, type Knowledge } from './knowledge.js';
 import { checkPermission, type ApprovalDecision, type Approver, type PermissionPolicy } from './permissions.js';
 import type { Provider, ToolSpec } from './provider.js';
-import { MemorySessionStore, newId, newSession, now, titleFrom, type SessionStore } from './session.js';
+import {
+	MemoryProjectStore,
+	MemorySessionStore,
+	newId,
+	newSession,
+	now,
+	titleFrom,
+	type ProjectRecord,
+	type ProjectStore,
+	type SessionStore,
+} from './session.js';
 import { defineTool, type Tool, type ToolOutput } from './tool.js';
 import { chat, type ChatOptions } from './terminal.js';
 import { serve, type AgentServer, type ServeOptions } from './http.js';
@@ -29,7 +42,15 @@ export interface AgentOptions {
 	/** Model calls per turn before the agent stops. Default 25. */
 	maxSteps?: number;
 	sessions?: SessionStore;
+	/**
+	 * The root of project folders, usually on a server. When set, every project gets a folder under it
+	 * and its sessions work there; without it, every session works in cwd.
+	 */
+	workspaces?: string;
+	/** Where projects (named groups of sessions) are kept. Default: in memory. */
+	projects?: ProjectStore;
 }
+
 
 export interface TurnOptions {
 	/** Asked when a tool needs approval. Without one, such tools are refused. */
@@ -59,7 +80,10 @@ export class Agent {
 	readonly provider: Provider;
 	readonly tools: ReadonlyMap<string, Tool>;
 	readonly sessions: SessionStore;
+	readonly projects: ProjectStore;
 	readonly cwd: string;
+	/** The root of project folders, when the agent has one. */
+	readonly workspaces?: string;
 	readonly #options: AgentOptions;
 	#ready?: Promise<{ system: string; knowledge: Knowledge; specs: ToolSpec[] }>;
 	readonly #remembered = new Map<string, Set<string>>();
@@ -74,7 +98,9 @@ export class Agent {
 		this.description = options.description;
 		this.provider = options.provider;
 		this.sessions = options.sessions ?? new MemorySessionStore();
+		this.projects = options.projects ?? new MemoryProjectStore();
 		this.cwd = options.cwd ?? process.cwd();
+		if (options.workspaces) this.workspaces = resolve(options.workspaces);
 		const tools = new Map<string, Tool>();
 		for (const tool of options.tools ?? []) {
 			if (tool?.kind !== 'tool') throw new Error('createAgent: every tool must come from defineTool');
@@ -113,10 +139,122 @@ export class Agent {
 		};
 	}
 
-	async createSession(options: { title?: string; model?: string } = {}): Promise<Session> {
-		const session = newSession(this.name, options.model ?? this.provider.model, options.title);
+	async createSession(options: { title?: string; model?: string; projectId?: string } = {}): Promise<Session> {
+		if (options.projectId) await this.#project(options.projectId);
+		const session = newSession(this.name, options.model ?? this.provider.model, options.title, options.projectId);
 		await this.sessions.save(session);
+		if (options.projectId) await this.#touchProject(options.projectId);
 		return session;
+	}
+
+	/** Renames a session or moves it to another project; projectId null takes it out of its project. */
+	async updateSession(id: string, changes: { title?: string; projectId?: string | null }): Promise<Session> {
+		const session = await this.#session(id);
+		if (this.#busy.has(id)) throw new AgentError('busy', `Session ${id} is running a turn; change it when the turn is over.`);
+		if (changes.projectId) await this.#project(changes.projectId);
+		if (changes.title !== undefined) session.title = changes.title;
+		if (changes.projectId === null) delete session.projectId;
+		else if (changes.projectId !== undefined) session.projectId = changes.projectId;
+		session.updatedAt = now();
+		await this.sessions.save(session);
+		if (changes.projectId) await this.#touchProject(changes.projectId);
+		return session;
+	}
+
+	async deleteSession(id: string): Promise<void> {
+		if (this.#busy.has(id)) throw new AgentError('busy', `Session ${id} is running a turn; stop it first.`);
+		if (!(await this.sessions.delete(id))) throw new AgentError('not_found', `No session ${id}.`);
+		this.#remembered.delete(id);
+	}
+
+	/** Projects, most recently updated first, with how many sessions each holds. */
+	async listProjects(): Promise<Project[]> {
+		const counts = new Map<string, number>();
+		for (const s of await this.sessions.list()) if (s.projectId) counts.set(s.projectId, (counts.get(s.projectId) ?? 0) + 1);
+		return (await this.projects.list()).map((p) => ({ schemaVersion: SCHEMA_VERSION, ...p, sessionCount: counts.get(p.id) ?? 0 }));
+	}
+
+	async getProject(id: string): Promise<Project> {
+		const record = await this.#project(id);
+		const sessionCount = (await this.sessions.list()).filter((s) => s.projectId === id).length;
+		return { schemaVersion: SCHEMA_VERSION, ...record, sessionCount };
+	}
+
+	/**
+	 * Creates a project. With a workspace root, the project also gets a folder under it (the one asked
+	 * for, or one named after the project id), created on disk; its sessions work there.
+	 */
+	async createProject(name: string, options: { folder?: string } = {}): Promise<Project> {
+		const time = now();
+		const id = newId('p');
+		const folder = this.workspaces ? this.#folderName(options.folder ?? id) : this.#noFolders(options.folder);
+		if (folder) await mkdir(resolve(this.workspaces!, folder), { recursive: true });
+		const record: ProjectRecord = { id, name: projectName(name), ...(folder ? { folder } : {}), createdAt: time, updatedAt: time };
+		await this.projects.save(record);
+		return { schemaVersion: SCHEMA_VERSION, ...record, sessionCount: 0 };
+	}
+
+	/** Renames a project or points it at another folder under the workspace root. */
+	async updateProject(id: string, changes: { name?: string; folder?: string }): Promise<Project> {
+		const record = await this.#project(id);
+		if (changes.name !== undefined) record.name = projectName(changes.name);
+		if (changes.folder !== undefined) {
+			record.folder = this.workspaces ? this.#folderName(changes.folder) : this.#noFolders(changes.folder);
+			await mkdir(resolve(this.workspaces!, record.folder!), { recursive: true });
+		}
+		await this.projects.save({ ...record, updatedAt: now() });
+		return this.getProject(id);
+	}
+
+	/** The folder a session's tools work in: its project's folder when there is one, else the agent's cwd. */
+	async workingFolder(session: Session): Promise<string> {
+		if (!this.workspaces || !session.projectId) return this.cwd;
+		const project = await this.projects.get(session.projectId);
+		return project?.folder ? resolve(this.workspaces, project.folder) : this.cwd;
+	}
+
+	#folderName(folder: string): string {
+		const clean = folder.replace(/\\/g, '/').replace(/^\/+|\/+$/g, '');
+		const parts = clean.split('/');
+		if (!clean || clean.length > 200 || parts.some((p) => !/^[A-Za-z0-9._-]+$/.test(p) || p === '.' || p === '..')) {
+			throw new AgentError('bad_request', 'A project folder is a relative path of letters, digits, dots, dashes and underscores.');
+		}
+		return clean;
+	}
+
+	#noFolders(folder: string | undefined): undefined {
+		if (folder !== undefined) throw new AgentError('bad_request', 'This agent has no workspace root, so its projects have no folders.');
+		return undefined;
+	}
+
+	/** Deletes a project; its sessions stay, in no project. */
+	async deleteProject(id: string): Promise<void> {
+		await this.#project(id);
+		for (const summary of await this.sessions.list()) {
+			if (summary.projectId !== id) continue;
+			const session = await this.sessions.get(summary.id);
+			if (!session) continue;
+			delete session.projectId;
+			await this.sessions.save(session);
+		}
+		await this.projects.delete(id);
+	}
+
+	async #session(id: string): Promise<Session> {
+		const session = await this.sessions.get(id);
+		if (!session) throw new AgentError('not_found', `No session ${id}.`);
+		return session;
+	}
+
+	async #project(id: string): Promise<ProjectRecord> {
+		const project = await this.projects.get(id);
+		if (!project) throw new AgentError('not_found', `No project ${id}.`);
+		return project;
+	}
+
+	async #touchProject(id: string): Promise<void> {
+		const project = await this.projects.get(id);
+		if (project) await this.projects.save({ ...project, updatedAt: now() });
 	}
 
 	/**
@@ -127,9 +265,11 @@ export class Agent {
 		const { system, specs } = await this.ready();
 		const id = typeof sessionOrId === 'string' ? sessionOrId : sessionOrId.id;
 		const session = (await this.sessions.get(id)) ?? (typeof sessionOrId === 'string' ? undefined : structuredClone(sessionOrId));
-		if (!session) throw new Error(`no session ${id}`);
-		if (this.#busy.has(session.id)) throw new Error(`session ${session.id} is already running a turn`);
+		if (!session) throw new AgentError('not_found', `No session ${id}.`);
+		if (this.#busy.has(session.id)) throw new AgentError('busy', `Session ${session.id} is already running a turn.`);
 		this.#busy.add(session.id);
+		const cwd = await this.workingFolder(session).catch(() => this.cwd);
+		const turnSystem = cwd === this.cwd ? system : `${system}\n\nThe working folder of this session is ${cwd}. File paths in tools are relative to it.`;
 
 		let seq = 0;
 		const event = (body: EventBody): Event => ({ schemaVersion: SCHEMA_VERSION, sessionId: session.id, seq: seq++, ...body }) as Event;
@@ -159,7 +299,7 @@ export class Agent {
 				let replyText = '';
 				const calls: ToolCallPart[] = [];
 				try {
-					for await (const chunk of this.provider.chat({ system, messages: session.messages, tools: specs, model: session.model, signal })) {
+					for await (const chunk of this.provider.chat({ system: turnSystem, messages: session.messages, tools: specs, model: session.model, signal })) {
 						if (signal.aborted) break;
 						if (chunk.type === 'text') {
 							if (!chunk.delta) continue;
@@ -190,7 +330,7 @@ export class Agent {
 
 				const results: ToolResultPart[] = [];
 				for (const call of calls) {
-					const result = yield* this.#runTool(call, session.id, remembered, event, options, signal);
+					const result = yield* this.#runTool(call, session.id, remembered, event, options, signal, cwd);
 					results.push(result);
 					yield event({ type: 'tool_result', callId: call.callId, tool: call.tool, output: result.output, isError: result.isError });
 				}
@@ -211,6 +351,7 @@ export class Agent {
 		event: (body: EventBody) => Event,
 		options: TurnOptions,
 		signal: AbortSignal,
+		cwd: string,
 	): AsyncGenerator<Event, ToolResultPart> {
 		const result = (output: string, isError: boolean): ToolResultPart => ({ type: 'tool_result', callId: call.callId, tool: call.tool, output, isError });
 		const tool = this.tools.get(call.tool);
@@ -246,7 +387,7 @@ export class Agent {
 		}
 
 		try {
-			const output: ToolOutput = await tool.run(call.input, { sessionId, callId: call.callId, signal, cwd: this.cwd });
+			const output: ToolOutput = await tool.run(call.input, { sessionId, callId: call.callId, signal, cwd });
 			return typeof output === 'string' ? result(output, false) : result(output.output, output.isError === true);
 		} catch (error) {
 			return result(`${tool.name} failed: ${errorMessage(error)}`, true);
@@ -279,6 +420,12 @@ export class Agent {
 		const doneEvent = events.at(-1) as DoneEvent;
 		return { text, stopReason: doneEvent.stopReason, session: final, events };
 	}
+}
+
+function projectName(name: string): string {
+	const trimmed = name.trim();
+	if (!trimmed || trimmed.length > 120) throw new AgentError('bad_request', 'A project name needs 1 to 120 characters.');
+	return trimmed;
 }
 
 function skillTool(knowledge: Knowledge): Tool<{ name: string }> {

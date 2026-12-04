@@ -1,7 +1,7 @@
 /**
  * A small JSON Schema validator for tool inputs. It covers the keywords tool schemas use
  * (type, properties, required, additionalProperties, items, enum, const, string and number
- * limits, pattern, anyOf, oneOf) so ai-core needs no validator dependency.
+ * limits, pattern, property counts, anyOf, oneOf) so ai-core needs no validator dependency.
  */
 
 export type JsonSchemaType = 'string' | 'number' | 'integer' | 'boolean' | 'object' | 'array' | 'null';
@@ -22,6 +22,8 @@ export interface JsonSchema {
 	maximum?: number;
 	minItems?: number;
 	maxItems?: number;
+	minProperties?: number;
+	maxProperties?: number;
 	anyOf?: JsonSchema[];
 	oneOf?: JsonSchema[];
 	default?: unknown;
@@ -88,6 +90,9 @@ export function validate(schema: JsonSchema, value: unknown, path = 'input'): st
 
 	if (typeOf(value) === 'object') {
 		const object = value as Record<string, unknown>;
+		const count = Object.keys(object).length;
+		if (schema.minProperties !== undefined && count < schema.minProperties) errors.push(`${path} must have at least ${schema.minProperties} properties`);
+		if (schema.maxProperties !== undefined && count > schema.maxProperties) errors.push(`${path} must have at most ${schema.maxProperties} properties`);
 		for (const key of schema.required ?? []) {
 			if (!(key in object)) errors.push(`${path}.${key} is required`);
 		}

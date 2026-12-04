@@ -137,7 +137,7 @@ test('chat: streams replies, asks for approval, handles commands', async () => {
 	await agent.chat({ input, output, color: false });
 	assert.match(printed, /^notes\n/);
 	assert.match(printed, /> Hello!/);
-	assert.match(printed, /Commands: \/new/);
+	assert.match(printed, /Commands:\n  \/new/);
 	assert.match(printed, /New session\./);
 	assert.match(printed, /notes\.delete \{"id":"3"\}/);
 	assert.match(printed, /Delete note 3\.\n  approve\? \[y\/N\/a = always this session\] /);

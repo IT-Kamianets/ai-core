@@ -3,9 +3,9 @@
 The agent engine of the [IT Kamianets AI Framework](https://ai.itkamianets.com) (AI ITKP): model
 providers, tools, prompts, rules, skills, sessions, permissions and streaming. Layer **Core**.
 
-> Status: **0.3.0**. The agent loop, providers, tools, permissions, knowledge files, terminal chat,
-> one-shot runs, sessions on disk, system detection, the MCP client and the HTTP API work and are tested.
-> The security review comes before the first public release. Not published to npm.
+> Status: **0.4.0**. The agent loop, providers, tools, permissions, knowledge files, terminal chat,
+> one-shot runs, sessions and projects on disk, project folders, system detection, the MCP client and the
+> HTTP API work and are tested. On npm as `@wawjs/ai-core`. The security review comes before version 1.
 
 Every agent built on the framework runs on `ai-core`. It sends the conversation to a model provider, runs
 the tools the model asks for after checking permissions, and streams every step. It knows nothing about
@@ -56,11 +56,13 @@ const { text } = await agent.run('What is in note 7?'); // one task
 | API | What it does |
 |---|---|
 | `createAgent(options)` | An agent from a name, a provider, tools, knowledge folders and a permission policy. |
-| `agent.chat(options?)` | Interactive session in the terminal: streamed replies, tool lines, approval prompts, `/new`, `/exit`, Ctrl+C stops a turn. |
+| `agent.chat(options?)` | Interactive session in the terminal: streamed replies, tool lines, approval prompts, commands for sessions and projects (`/help` lists them), Ctrl+C stops a turn. |
 | `agent.run(prompt, options?)` | Runs one task in a new session; returns `{ text, stopReason, session, events }`. |
 | `agent.send(session, text, options?)` | One turn as an async generator of `ai-api-schema` events. The building block of `chat`, `run` and the HTTP API. |
-| `agent.createSession()`, `agent.sessions` | Sessions, kept by a `SessionStore` (memory by default). |
-| `FileSessionStore(folder)`, `sessionFolder(name)` | Sessions as JSON files, by default in `~/.<agent>/sessions`. |
+| `agent.createSession({ title?, projectId? })`, `agent.updateSession(id, { title?, projectId? })`, `agent.deleteSession(id)`, `agent.sessions` | Sessions, kept by a `SessionStore` (memory by default). `projectId: null` takes a session out of its project. |
+| `agent.createProject(name, { folder? })`, `agent.updateProject(id, { name?, folder? })`, `agent.deleteProject(id)`, `agent.listProjects()`, `agent.getProject(id)` | Projects: named groups of sessions, kept by a `ProjectStore`. Deleting a project keeps its sessions, in no project. |
+| `FileSessionStore(folder)`, `FileProjectStore(folder)`, `agentFolder(name)`, `sessionFolder(name)`, `projectFolder(name)` | JSON files, by default in `~/.<agent>/sessions` and `~/.<agent>/projects`. Several instances of an agent can share the folders. |
+| `AgentError` | A failure with an `ai-api-schema` code (`not_found`, `busy`, `bad_request`); the HTTP API answers 404, 409 or 400. |
 | `mcpTools(server)` | Connects to an MCP server (stdio command or Streamable HTTP URL) and returns its tools as ai-core tools, plus `close()`. |
 | `agent.serve(options?)` | Starts the HTTP API from `ai-api-schema`: 127.0.0.1 only by default, bearer token, SSE event streams, approvals from the app. |
 | `detectSystem()` | The OS, CPU, GPUs with video memory (nvidia-smi, Windows, macOS, lspci), RAM and free disk of the agent host. |
@@ -72,7 +74,11 @@ const { text } = await agent.run('What is in note 7?'); // one task
 
 `createAgent` options: `name`, `version`, `description`, `provider`, `tools`, `prompts`, `rules`,
 `skills` (folders, relative to `baseDir`), `system` (extra prompt text), `cwd` (where tools work),
-`permissions`, `maxSteps` (default 25), `sessions`.
+`permissions`, `maxSteps` (default 25), `sessions`, `projects`, `workspaces`.
+
+`workspaces` is the root of project folders, usually on a server: every project then gets a folder
+under it (the one asked for, or one named after the project id) and its sessions work there; tools get
+that folder as `cwd`, and the system prompt names it. Without `workspaces`, every session works in `cwd`.
 
 ## How a turn runs
 
@@ -183,7 +189,7 @@ annotations: `readOnlyHint` is `read`, `destructiveHint` is `delete`, anything e
 const server = await agent.serve(); // { url: 'http://127.0.0.1:53011', token: '...', close() }
 ```
 
-It implements `ai-api-schema`: `GET /v1/info`, sessions, `POST /v1/sessions/{id}/messages` (a
+It implements `ai-api-schema` 0.2: `GET /v1/info`, sessions (create, get, rename or move, delete), projects, `POST /v1/sessions/{id}/messages` (a
 `text/event-stream` of events), approvals and cancel. Every request needs `Authorization: Bearer <token>`.
 Options: `port`, `token`, `corsOrigins` (web apps allowed from a browser), `approvalTimeoutMs`. Listening
 on anything but this computer needs `host` and `allowRemote: true`; pairing and remote access are still open

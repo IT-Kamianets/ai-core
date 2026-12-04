@@ -12,9 +12,30 @@ export interface SessionStore {
 	save(session: Session): Promise<void>;
 	get(id: string): Promise<Session | undefined>;
 	list(): Promise<SessionSummary[]>;
+	/** Removes a session; false when there was none. */
+	delete(id: string): Promise<boolean>;
 }
 
-export function newSession(agent: string, model: string, title?: string): Session {
+/** A project as stored: the API adds schemaVersion and sessionCount when it answers. */
+export interface ProjectRecord {
+	id: string;
+	name: string;
+	/** Relative to the agent's workspace root. */
+	folder?: string;
+	createdAt: string;
+	updatedAt: string;
+}
+
+/** Where projects (named groups of sessions) are kept. */
+export interface ProjectStore {
+	save(project: ProjectRecord): Promise<void>;
+	get(id: string): Promise<ProjectRecord | undefined>;
+	/** Most recently updated first. */
+	list(): Promise<ProjectRecord[]>;
+	delete(id: string): Promise<boolean>;
+}
+
+export function newSession(agent: string, model: string, title?: string, projectId?: string): Session {
 	const time = now();
 	return {
 		schemaVersion: SCHEMA_VERSION,
@@ -22,6 +43,7 @@ export function newSession(agent: string, model: string, title?: string): Sessio
 		agent,
 		model,
 		...(title ? { title } : {}),
+		...(projectId ? { projectId } : {}),
 		createdAt: time,
 		updatedAt: time,
 		messages: [],
@@ -56,5 +78,31 @@ export class MemorySessionStore implements SessionStore {
 
 	async list(): Promise<SessionSummary[]> {
 		return [...this.#sessions.values()].map(summarize).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+	}
+
+	async delete(id: string): Promise<boolean> {
+		return this.#sessions.delete(id);
+	}
+}
+
+/** Keeps projects in memory; they are gone when the process exits. */
+export class MemoryProjectStore implements ProjectStore {
+	readonly #projects = new Map<string, ProjectRecord>();
+
+	async save(project: ProjectRecord): Promise<void> {
+		this.#projects.set(project.id, { ...project });
+	}
+
+	async get(id: string): Promise<ProjectRecord | undefined> {
+		const project = this.#projects.get(id);
+		return project && { ...project };
+	}
+
+	async list(): Promise<ProjectRecord[]> {
+		return [...this.#projects.values()].map((p) => ({ ...p })).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+	}
+
+	async delete(id: string): Promise<boolean> {
+		return this.#projects.delete(id);
 	}
 }

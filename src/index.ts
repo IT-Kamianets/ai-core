@@ -4,6 +4,7 @@
  */
 
 export { Agent, createAgent, type AgentOptions, type RunResult, type TurnOptions } from './agent.js';
+export { AgentError } from './errors.js';
 export { defineTool, encodeToolName, decodeToolName, type Tool, type ToolDefinition, type ToolContext, type ToolOutput } from './tool.js';
 export {
 	defineProvider,
@@ -24,8 +25,17 @@ export {
 	type PermissionVerdict,
 } from './permissions.js';
 export { loadKnowledge, parseMarkdown, buildSystemPrompt, CORE_RULES, type Knowledge, type KnowledgeDoc } from './knowledge.js';
-export { MemorySessionStore, newSession, newId, summarize, type SessionStore } from './session.js';
-export { FileSessionStore, sessionFolder } from './file-sessions.js';
+export {
+	MemorySessionStore,
+	MemoryProjectStore,
+	newSession,
+	newId,
+	summarize,
+	type SessionStore,
+	type ProjectStore,
+	type ProjectRecord,
+} from './session.js';
+export { FileSessionStore, FileProjectStore, agentFolder, sessionFolder, projectFolder } from './file-sessions.js';
 export { detectSystem, type SystemInfo, type GpuInfo, type CommandRunner } from './system.js';
 export { chat, type ChatOptions } from './terminal.js';
 export { serve, type ServeOptions, type AgentServer } from './http.js';

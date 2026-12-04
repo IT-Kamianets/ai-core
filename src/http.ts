@@ -4,6 +4,7 @@ import type { AddressInfo } from 'node:net';
 import type { ErrorCode, Event } from '@wawjs/ai-api-schema';
 import { SCHEMA_VERSION, schemas } from '@wawjs/ai-api-schema';
 import type { Agent } from './agent.js';
+import { AgentError } from './errors.js';
 import { validate, type JsonSchema } from './json-schema.js';
 import type { ApprovalDecision, ApprovalRequest } from './permissions.js';
 
@@ -143,7 +144,7 @@ export async function serve(agent: Agent, options: ServeOptions = {}): Promise<A
 			res.setHeader('access-control-allow-origin', origin);
 			res.setHeader('vary', 'origin');
 			res.setHeader('access-control-allow-headers', 'authorization, content-type');
-			res.setHeader('access-control-allow-methods', 'GET, POST, OPTIONS');
+			res.setHeader('access-control-allow-methods', 'GET, POST, PATCH, DELETE, OPTIONS');
 		}
 		if (req.method === 'OPTIONS') return send(res, 204);
 		try {
@@ -164,7 +165,35 @@ export async function serve(agent: Agent, options: ServeOptions = {}): Promise<A
 					return send(res, 201, await agent.createSession(body));
 				}
 			}
-			if (resource === 'sessions' && id && !action && req.method === 'GET') return send(res, 200, await getSession(id));
+			if (resource === 'sessions' && id && !action) {
+				if (req.method === 'GET') return send(res, 200, await getSession(id));
+				if (req.method === 'PATCH') {
+					const body = await readJson(req, requestSchemas.UpdateSessionRequest);
+					return send(res, 200, await agent.updateSession(id, body));
+				}
+				if (req.method === 'DELETE') {
+					await agent.deleteSession(id);
+					return send(res, 204);
+				}
+			}
+			if (resource === 'projects' && !id) {
+				if (req.method === 'GET') return send(res, 200, { schemaVersion: SCHEMA_VERSION, projects: await agent.listProjects() });
+				if (req.method === 'POST') {
+					const body = await readJson(req, requestSchemas.CreateProjectRequest);
+					return send(res, 201, await agent.createProject(body.name, { folder: body.folder }));
+				}
+			}
+			if (resource === 'projects' && id && !action) {
+				if (req.method === 'GET') return send(res, 200, await agent.getProject(id));
+				if (req.method === 'PATCH') {
+					const body = await readJson(req, requestSchemas.UpdateProjectRequest);
+					return send(res, 200, await agent.updateProject(id, body));
+				}
+				if (req.method === 'DELETE') {
+					await agent.deleteProject(id);
+					return send(res, 204);
+				}
+			}
 			if (resource === 'sessions' && id && req.method === 'POST') {
 				if (action === 'messages') return await stream(req, res, id);
 				if (action === 'approvals') {
@@ -187,6 +216,10 @@ export async function serve(agent: Agent, options: ServeOptions = {}): Promise<A
 				return;
 			}
 			if (error instanceof HttpError) return fail(res, error);
+			if (error instanceof AgentError) {
+				const status = { not_found: 404, busy: 409, bad_request: 400 }[error.code];
+				return fail(res, new HttpError(status, error.code, error.message));
+			}
 			return fail(res, new HttpError(500, 'internal', error instanceof Error ? error.message : String(error)));
 		}
 	});

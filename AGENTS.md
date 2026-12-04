@@ -10,8 +10,8 @@ The framework documentation is the source of truth for what this package does:
 - Architecture: https://ai.itkamianets.com/docs/architecture
 - Security: https://ai.itkamianets.com/docs/security
 
-Status: 0.3.0. The agent loop, providers, tools, permissions, knowledge files, terminal chat, one-shot
-runs, sessions on disk, system detection, the MCP client and the HTTP API work; `README.md` documents the API.
+Status: 0.4.0. The agent loop, providers, tools, permissions, knowledge files, terminal chat (with session and
+project commands), one-shot runs, sessions and projects on disk, project folders under `workspaces`, system detection, the MCP client and the HTTP API work; `README.md` documents the API.
 
 ## Source map
 
@@ -22,8 +22,9 @@ runs, sessions on disk, system detection, the MCP client and the HTTP API work; 
 | `src/provider.ts` | `defineProvider` and the provider contract (`ProviderRequest`, `ProviderChunk`, `SetupIO`). |
 | `src/permissions.ts` | `checkPermission`: allow, ask or deny from the tool's access and the policy. |
 | `src/knowledge.ts` | Markdown prompts, rules and skills; `CORE_RULES`; `buildSystemPrompt`. |
-| `src/session.ts` | Session helpers, `SessionStore`, `MemorySessionStore`. |
-| `src/file-sessions.ts` | `FileSessionStore` (one JSON file per session, atomic writes), `sessionFolder`. |
+| `src/session.ts` | Session helpers, `SessionStore`, `ProjectStore`, `MemorySessionStore`, `MemoryProjectStore`. |
+| `src/file-sessions.ts` | `FileSessionStore`, `FileProjectStore` (one JSON file per record, atomic writes), `agentFolder`, `sessionFolder`, `projectFolder`. |
+| `src/errors.ts` | `AgentError`: failures with an ai-api-schema code, mapped to HTTP statuses. |
 | `src/system.ts` | `detectSystem`: OS, CPU, GPUs, RAM, disk; external commands are injectable for tests. |
 | `src/mcp.ts` | `mcpTools`: MCP client (stdio, Streamable HTTP) on `@modelcontextprotocol/client` v2; names and access from annotations. |
 | `src/http.ts` | `serve`: the ai-api-schema HTTP API on `node:http`; token, SSE, approvals, cancel, CORS. |
@@ -36,8 +37,8 @@ runs, sessions on disk, system detection, the MCP client and the HTTP API work; 
 - Node.js 24 LTS, TypeScript 7, ESM only, as few runtime dependencies as possible.
 - `npm test` builds `src/` to `dist/` and runs `node --test` on `test/**/*.test.js`. Tests import from `dist/`.
 - CI (`.github/workflows/ci.yml`) runs `npm test` on every push to `master` and on pull requests.
-- Do not publish, tag or create releases: the owner releases. Depend on framework packages through
-  `github:IT-Kamianets/<repo>`; the `prepare` script builds them on install.
+- Published to npm as `@wawjs/ai-core` when the owner asks for a release; no tags or GitHub releases.
+  Depend on framework packages through npm ranges (`"@wawjs/ai-api-schema": "^0.2.0"`).
 - Tests validate every event and session against `ai-api-schema` with Ajv (`test/helpers.js`).
 
 ## Framework rules
