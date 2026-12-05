@@ -110,6 +110,12 @@ test('serve: the HTTP API runs turns, asks the app for approval, and refuses bad
 		assertSchema('agentInfo', info);
 		assert.equal(info.agent.version, '1.2.3');
 
+		r = await call('/v1/models');
+		const models = await r.json();
+		assertSchema('modelList', models);
+		assert.equal(models.default, info.model);
+		assert.deepEqual(models.models.map((m) => m.id), [info.model]);
+
 		r = await call('/v1/sessions', { method: 'POST', body: JSON.stringify({ title: 'Notes' }) });
 		assert.equal(r.status, 201);
 		const session = await r.json();

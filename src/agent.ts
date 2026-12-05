@@ -1,4 +1,4 @@
-import type { AgentInfo, DoneEvent, Event, Message, Part, Project, Session, ToolCallPart, ToolResultPart } from '@wawjs/ai-api-schema';
+import type { AgentInfo, DoneEvent, ModelInfo, ModelList, Event, Message, Part, Project, Session, ToolCallPart, ToolResultPart } from '@wawjs/ai-api-schema';
 import { SCHEMA_VERSION } from '@wawjs/ai-api-schema';
 import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -137,6 +137,22 @@ export class Agent {
 			model: this.provider.model,
 			tools: [...this.tools.values()].map((t) => ({ name: t.name, description: t.description, access: [...t.access] })),
 		};
+	}
+
+	/**
+	 * The models a new session may ask for (GET /v1/models). The default model is always listed; when the
+	 * provider cannot list its models (Ollama not running, no key), the list holds only the default.
+	 */
+	async models(): Promise<ModelList> {
+		const fallback: ModelInfo = { id: this.provider.model };
+		let models: ModelInfo[] = [];
+		try {
+			models = (await this.provider.models?.()) ?? [];
+		} catch {
+			models = [];
+		}
+		if (!models.some((m) => m.id === fallback.id)) models = [fallback, ...models];
+		return { schemaVersion: SCHEMA_VERSION, provider: this.provider.name, default: this.provider.model, models };
 	}
 
 	async createSession(options: { title?: string; model?: string; projectId?: string } = {}): Promise<Session> {

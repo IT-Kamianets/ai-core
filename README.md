@@ -189,7 +189,7 @@ annotations: `readOnlyHint` is `read`, `destructiveHint` is `delete`, anything e
 const server = await agent.serve(); // { url: 'http://127.0.0.1:53011', token: '...', close() }
 ```
 
-It implements `ai-api-schema` 0.2: `GET /v1/info`, sessions (create, get, rename or move, delete), projects, `POST /v1/sessions/{id}/messages` (a
+It implements `ai-api-schema` 0.2: `GET /v1/info`, `GET /v1/models` (the provider's models, from its optional `models()`), sessions (create, get, rename or move, delete), projects, `POST /v1/sessions/{id}/messages` (a
 `text/event-stream` of events), approvals and cancel. Every request needs `Authorization: Bearer <token>`.
 Options: `port`, `token`, `corsOrigins` (web apps allowed from a browser), `approvalTimeoutMs`. Listening
 on anything but this computer needs `host` and `allowRemote: true`; pairing and remote access are still open

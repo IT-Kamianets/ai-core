@@ -1,4 +1,4 @@
-import type { Message } from '@wawjs/ai-api-schema';
+import type { Message, ModelInfo } from '@wawjs/ai-api-schema';
 import type { JsonSchema } from './json-schema.js';
 
 /** A tool as the model sees it. */
@@ -38,6 +38,8 @@ export interface ProviderDefinition {
 	model: string;
 	/** Streams one model answer. Tool names in requests and answers are the framework's names. */
 	chat(request: ProviderRequest): AsyncIterable<ProviderChunk>;
+	/** The models a session may ask for, such as the models downloaded in Ollama. */
+	models?(): Promise<ModelInfo[]>;
 	/** First-run setup, such as installing a runtime or downloading a model. Asks before acting. */
 	setup?(io: SetupIO): Promise<void>;
 }

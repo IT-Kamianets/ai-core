@@ -165,6 +165,7 @@ export async function serve(agent: Agent, options: ServeOptions = {}): Promise<A
 			const [, resource, id, action] = parts;
 
 			if (req.method === 'GET' && resource === 'info' && !id) return send(res, 200, await agent.info());
+			if (req.method === 'GET' && resource === 'models' && !id) return send(res, 200, await agent.models());
 			if (resource === 'sessions' && !id) {
 				if (req.method === 'GET') return send(res, 200, { schemaVersion: SCHEMA_VERSION, sessions: await agent.sessions.list() });
 				if (req.method === 'POST') {

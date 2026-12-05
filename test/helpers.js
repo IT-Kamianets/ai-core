@@ -12,6 +12,7 @@ const validators = {
 	agentInfo: ajv.compile({ $ref: 'agent.json' }),
 	sessionList: ajv.compile({ $ref: 'session.json#/$defs/SessionList' }),
 	errorResponse: ajv.compile({ $ref: 'agent.json#/$defs/ErrorResponse' }),
+	modelList: ajv.compile({ $ref: 'agent.json#/$defs/ModelList' }),
 };
 
 /** Throws with the Ajv errors when `data` does not match the ai-api-schema type. */
