@@ -1,6 +1,6 @@
 {
   "name": "@wawjs/ai-core",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "The agent engine: model providers, tools, prompts, rules, skills, sessions, permissions and an HTTP API with streaming.",
   "license": "MIT",
   "type": "module",

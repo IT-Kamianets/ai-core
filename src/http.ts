@@ -86,7 +86,9 @@ export async function serve(agent: Agent, options: ServeOptions = {}): Promise<A
 	const token = options.token ?? randomBytes(24).toString('base64url');
 	const approvalTimeout = options.approvalTimeoutMs ?? 10 * 60_000;
 	const running = new Map<string, AbortController>();
-	const pending = new Map<string, { sessionId: string; resolve: (d: ApprovalDecision) => void }>();
+	/** Waiting approvals by session and call id: call ids come from the model and are unique only within a session. */
+	const pending = new Map<string, (d: ApprovalDecision) => void>();
+	const pendingKey = (sessionId: string, callId: string) => JSON.stringify([sessionId, callId]);
 
 	const send = (res: ServerResponse, status: number, body?: unknown) => {
 		if (body === undefined) {
@@ -116,17 +118,17 @@ export async function serve(agent: Agent, options: ServeOptions = {}): Promise<A
 		res.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-cache', connection: 'keep-alive' });
 		const approve = (request: ApprovalRequest) =>
 			new Promise<ApprovalDecision>((resolve) => {
-				const timer = setTimeout(() => {
-					pending.delete(request.callId);
-					resolve({ approved: false, reason: 'nobody approved it in time' });
-				}, approvalTimeout);
+				const key = pendingKey(sessionId, request.callId);
+				const onAbort = () => done({ approved: false, reason: 'the turn was cancelled' });
+				const timer = setTimeout(() => done({ approved: false, reason: 'nobody approved it in time' }), approvalTimeout);
 				const done = (decision: ApprovalDecision) => {
 					clearTimeout(timer);
-					pending.delete(request.callId);
+					controller.signal.removeEventListener('abort', onAbort);
+					if (pending.get(key) === done) pending.delete(key);
 					resolve(decision);
 				};
-				pending.set(request.callId, { sessionId, resolve: done });
-				controller.signal.addEventListener('abort', () => done({ approved: false, reason: 'the turn was cancelled' }), { once: true });
+				pending.set(key, done);
+				controller.signal.addEventListener('abort', onAbort, { once: true });
 			});
 		try {
 			for await (const event of agent.send(sessionId, text, { approve, signal: controller.signal }) as AsyncIterable<Event>) {
@@ -153,7 +155,12 @@ export async function serve(agent: Agent, options: ServeOptions = {}): Promise<A
 				throw new HttpError(401, 'unauthorized', 'Send the agent token as "Authorization: Bearer <token>".');
 			}
 			const path = new URL(req.url ?? '/', 'http://agent').pathname.replace(/\/+$/, '');
-			const parts = path.split('/').filter(Boolean).map(decodeURIComponent);
+			let parts: string[];
+			try {
+				parts = path.split('/').filter(Boolean).map(decodeURIComponent);
+			} catch {
+				throw new HttpError(400, 'bad_request', 'The request path is not valid.');
+			}
 			if (parts[0] !== 'v1') throw new HttpError(404, 'not_found', `No route ${req.method} ${path}.`);
 			const [, resource, id, action] = parts;
 
@@ -198,9 +205,9 @@ export async function serve(agent: Agent, options: ServeOptions = {}): Promise<A
 				if (action === 'messages') return await stream(req, res, id);
 				if (action === 'approvals') {
 					const body = await readJson(req, approvalSchema);
-					const waiting = pending.get(body.callId);
-					if (!waiting || waiting.sessionId !== id) throw new HttpError(404, 'not_found', `No tool call ${body.callId} is waiting for approval.`);
-					waiting.resolve({ approved: body.approved, remember: body.remember, reason: body.reason });
+					const resolveApproval = pending.get(pendingKey(id, body.callId));
+					if (!resolveApproval) throw new HttpError(404, 'not_found', `No tool call ${body.callId} is waiting for approval.`);
+					resolveApproval({ approved: body.approved, remember: body.remember, reason: body.reason });
 					return send(res, 204);
 				}
 				if (action === 'cancel') {

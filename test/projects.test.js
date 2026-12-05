@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PassThrough } from 'node:stream';
@@ -196,6 +196,25 @@ test('HTTP: projects and session update and delete', async () => {
 		assert.equal(r.status, 404);
 	} finally {
 		await server.close();
+		await rm(root, { recursive: true, force: true });
+	}
+});
+
+test('file stores: concurrent saves of one record never fail or leave a broken file; files are private', async () => {
+	const root = await temp();
+	try {
+		const store = new FileSessionStore(join(root, 'sessions'));
+		const base = { schemaVersion: '0.2.0', id: 's_same', agent: 'a', model: 'm', createdAt: 'x', updatedAt: 'x' };
+		const saves = Array.from({ length: 20 }, (_, i) => store.save({ ...base, messages: [], title: 'x'.repeat(i * 5000) }));
+		await Promise.all(saves);
+		const text = await readFile(join(root, 'sessions', 's_same.json'), 'utf8');
+		assert.equal(JSON.parse(text).id, 's_same');
+		assert.deepEqual(await readdir(join(root, 'sessions')), ['s_same.json'], 'no temporary files are left');
+		if (process.platform !== 'win32') {
+			assert.equal((await stat(join(root, 'sessions'))).mode & 0o777, 0o700);
+			assert.equal((await stat(join(root, 'sessions', 's_same.json'))).mode & 0o777, 0o600);
+		}
+	} finally {
 		await rm(root, { recursive: true, force: true });
 	}
 });

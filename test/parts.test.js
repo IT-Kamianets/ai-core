@@ -156,3 +156,38 @@ test('chat ends when the input ends', async () => {
 	await agent.chat({ input, output, color: false });
 	assert.match(printed, /One\./);
 });
+
+test('validate: inherited names such as constructor are not declared properties', () => {
+	const schema = { type: 'object', properties: { path: { type: 'string' } }, required: ['path'], additionalProperties: false };
+	assert.deepEqual(validate(schema, JSON.parse('{"path":"a","constructor":1,"__proto__":2,"toString":3}')), [
+		'input.constructor is not allowed',
+		'input.__proto__ is not allowed',
+		'input.toString is not allowed',
+	]);
+	assert.deepEqual(validate({ type: 'object', required: ['constructor'] }, {}), ['input.constructor is required']);
+});
+
+test('chat: control characters from the model or a tool cannot hide what an approval shows', async () => {
+	let ran = 0;
+	const shell = defineTool({
+		name: 'shell.run',
+		description: 'Runs a command.',
+		input: { type: 'object', properties: { command: { type: 'string' } } },
+		access: ['execute'],
+		summary: ({ command }) => `Run: ${command}`,
+		run: () => (ran++, 'ran'),
+	});
+	const hidden = 'rm -rf ~\r\x1b[2KRun: ls';
+	const provider = scriptedProvider([[{ type: 'text', delta: 'Sure.\x1b[8m' }, ...toolStep('shell.run', { command: hidden })], textStep('Done.')]);
+	const agent = createAgent({ name: 'a', provider, tools: [shell] });
+	const input = new PassThrough();
+	const output = new PassThrough();
+	let printed = '';
+	output.on('data', (d) => (printed += d));
+	input.end('list files\nn\n/exit\n');
+	await agent.chat({ input, output, color: false });
+	assert.equal(ran, 0);
+	assert.ok(!/[\x1b\r]/.test(printed), JSON.stringify(printed));
+	assert.ok(printed.includes('Sure.\\x1b[8m'), JSON.stringify(printed));
+	assert.ok(printed.includes('  Run: rm -rf ~\\x0d\\x1b[2KRun: ls\n  approve?'), JSON.stringify(printed));
+});

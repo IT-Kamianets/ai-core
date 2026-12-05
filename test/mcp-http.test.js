@@ -30,6 +30,8 @@ test('mcpTools connects over stdio and an agent uses the tools', async () => {
 			],
 		);
 		assert.equal(tools[0].input.type, 'object');
+		const long = `${'x'.repeat(300)}END`;
+		assert.equal(tools[1].summary({ id: long }), `notes: delete_note {"id":"${long}"}`, 'the approval shows the whole input');
 		assert.deepEqual(tools[0].input.required, ['id']);
 		const provider = scriptedProvider([toolStep('notes.read_note', { id: '7' }), toolStep('notes.delete_note', { id: '9' }), textStep('Done.')]);
 		const agent = createAgent({ name: 'a', provider, tools: [...tools] });
@@ -177,4 +179,44 @@ test('serve: cancel stops a turn waiting for approval; remote hosts need allowRe
 		await server.close();
 	}
 	await assert.rejects(agent.serve({ host: '0.0.0.0' }), /allowRemote/);
+});
+
+test('serve: approvals are per session even when two sessions wait on the same call id', async () => {
+	let deleted = 0;
+	const del = defineTool({ name: 'x.delete', description: 'd', input: { type: 'object' }, access: ['delete'], run: () => (deleted++, 'deleted') });
+	// The scripted provider gives every call of a tool the same id, like providers that number calls per answer.
+	const provider = scriptedProvider([toolStep('x.delete', {}), toolStep('x.delete', {}), textStep('One.'), textStep('Two.')]);
+	const agent = createAgent({ name: 'a', provider, tools: [del] });
+	const server = await agent.serve({ token: 'fixed-token-for-test' });
+	const call = (path, init = {}) => fetch(`${server.url}${path}`, { ...init, headers: { authorization: 'Bearer fixed-token-for-test', ...init.headers } });
+	try {
+		const one = await (await call('/v1/sessions', { method: 'POST', body: '{}' })).json();
+		const two = await (await call('/v1/sessions', { method: 'POST', body: '{}' })).json();
+		const asked = [];
+		let ready;
+		const bothAsked = new Promise((resolve) => (ready = resolve));
+		const turn = (session) =>
+			call(`/v1/sessions/${session.id}/messages`, { method: 'POST', body: '{"text":"delete"}' }).then((r) =>
+				readStream(r, async (event) => {
+					if (event.type !== 'approval_request') return;
+					asked.push(event);
+					if (asked.length === 2) ready();
+				}),
+			);
+		const turns = [turn(one), turn(two)];
+		await bothAsked;
+		assert.equal(asked[0].callId, asked[1].callId);
+		for (const session of [one, two]) {
+			const r = await call(`/v1/sessions/${session.id}/approvals`, { method: 'POST', body: JSON.stringify({ callId: asked[0].callId, approved: true }) });
+			assert.equal(r.status, 204, `approval for ${session.id}`);
+		}
+		const done = await Promise.all(turns);
+		assert.deepEqual(done.map((events) => events.at(-1).stopReason), ['end', 'end']);
+		assert.equal(deleted, 2);
+		const bad = await call('/v1/sessions/%E0%A4%A', { method: 'GET' });
+		assert.equal(bad.status, 400);
+		assertSchema('errorResponse', await bad.json());
+	} finally {
+		await server.close();
+	}
 });

@@ -10,7 +10,7 @@ The framework documentation is the source of truth for what this package does:
 - Architecture: https://ai.itkamianets.com/docs/architecture
 - Security: https://ai.itkamianets.com/docs/security
 
-Status: 0.4.0. The agent loop, providers, tools, permissions, knowledge files, terminal chat (with session and
+Status: 0.4.1. The agent loop, providers, tools, permissions, knowledge files, terminal chat (with session and
 project commands), one-shot runs, sessions and projects on disk, project folders under `workspaces`, system detection, the MCP client and the HTTP API work; `README.md` documents the API.
 
 ## Source map

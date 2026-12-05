@@ -94,10 +94,11 @@ export function validate(schema: JsonSchema, value: unknown, path = 'input'): st
 		if (schema.minProperties !== undefined && count < schema.minProperties) errors.push(`${path} must have at least ${schema.minProperties} properties`);
 		if (schema.maxProperties !== undefined && count > schema.maxProperties) errors.push(`${path} must have at most ${schema.maxProperties} properties`);
 		for (const key of schema.required ?? []) {
-			if (!(key in object)) errors.push(`${path}.${key} is required`);
+			if (!Object.hasOwn(object, key)) errors.push(`${path}.${key} is required`);
 		}
 		for (const [key, child] of Object.entries(object)) {
-			const propertySchema = schema.properties?.[key];
+			// Own properties only: `constructor` or `__proto__` must not count as declared.
+			const propertySchema = schema.properties && Object.hasOwn(schema.properties, key) ? schema.properties[key] : undefined;
 			if (propertySchema) errors.push(...validate(propertySchema, child, `${path}.${key}`));
 			else if (schema.additionalProperties === false) errors.push(`${path}.${key} is not allowed`);
 			else if (typeof schema.additionalProperties === 'object') {

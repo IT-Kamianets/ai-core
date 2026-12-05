@@ -3,7 +3,7 @@
 The agent engine of the [IT Kamianets AI Framework](https://ai.itkamianets.com) (AI ITKP): model
 providers, tools, prompts, rules, skills, sessions, permissions and streaming. Layer **Core**.
 
-> Status: **0.4.0**. The agent loop, providers, tools, permissions, knowledge files, terminal chat,
+> Status: **0.4.1**. The agent loop, providers, tools, permissions, knowledge files, terminal chat,
 > one-shot runs, sessions and projects on disk, project folders, system detection, the MCP client and the
 > HTTP API work and are tested. On npm as `@wawjs/ai-core`. The security review comes before version 1.
 
@@ -56,12 +56,12 @@ const { text } = await agent.run('What is in note 7?'); // one task
 | API | What it does |
 |---|---|
 | `createAgent(options)` | An agent from a name, a provider, tools, knowledge folders and a permission policy. |
-| `agent.chat(options?)` | Interactive session in the terminal: streamed replies, tool lines, approval prompts, commands for sessions and projects (`/help` lists them), Ctrl+C stops a turn. |
+| `agent.chat(options?)` | Interactive session in the terminal: streamed replies, tool lines, approval prompts, commands for sessions and projects (`/help` lists them), Ctrl+C stops a turn. Control characters in model text and approval summaries are printed as escapes (``), so they cannot hide what the user approves. |
 | `agent.run(prompt, options?)` | Runs one task in a new session; returns `{ text, stopReason, session, events }`. |
 | `agent.send(session, text, options?)` | One turn as an async generator of `ai-api-schema` events. The building block of `chat`, `run` and the HTTP API. |
 | `agent.createSession({ title?, projectId? })`, `agent.updateSession(id, { title?, projectId? })`, `agent.deleteSession(id)`, `agent.sessions` | Sessions, kept by a `SessionStore` (memory by default). `projectId: null` takes a session out of its project. |
 | `agent.createProject(name, { folder? })`, `agent.updateProject(id, { name?, folder? })`, `agent.deleteProject(id)`, `agent.listProjects()`, `agent.getProject(id)` | Projects: named groups of sessions, kept by a `ProjectStore`. Deleting a project keeps its sessions, in no project. |
-| `FileSessionStore(folder)`, `FileProjectStore(folder)`, `agentFolder(name)`, `sessionFolder(name)`, `projectFolder(name)` | JSON files, by default in `~/.<agent>/sessions` and `~/.<agent>/projects`. Several instances of an agent can share the folders. |
+| `FileSessionStore(folder)`, `FileProjectStore(folder)`, `agentFolder(name)`, `sessionFolder(name)`, `projectFolder(name)` | JSON files, by default in `~/.<agent>/sessions` and `~/.<agent>/projects`. Several instances of an agent can share the folders. Every save writes its own temporary file and renames it over the record; new folders are created `0700` and files `0600` (the agent's user only). |
 | `AgentError` | A failure with an `ai-api-schema` code (`not_found`, `busy`, `bad_request`); the HTTP API answers 404, 409 or 400. |
 | `mcpTools(server)` | Connects to an MCP server (stdio command or Streamable HTTP URL) and returns its tools as ai-core tools, plus `close()`. |
 | `agent.serve(options?)` | Starts the HTTP API from `ai-api-schema`: 127.0.0.1 only by default, bearer token, SSE event streams, approvals from the app. |

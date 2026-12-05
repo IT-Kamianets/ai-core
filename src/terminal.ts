@@ -51,8 +51,15 @@ function lineReader(input: Readable, output: Writable) {
 	};
 }
 
+/**
+ * Text from the model or a tool with its control characters shown as escapes (\x1b), so it cannot move
+ * the cursor, hide or recolor text, or rewrite what an approval prompt shows. Line breaks and tabs stay.
+ */
+const printable = (text: string) =>
+	text.replace(/\r\n/g, '\n').replace(/[\x00-\x08\x0b-\x1f\x7f-\x9f]/g, (c) => `\\x${c.charCodeAt(0).toString(16).padStart(2, '0')}`);
+
 const oneLine = (text: string, max = 100) => {
-	const line = text.replace(/\s+/g, ' ').trim();
+	const line = printable(text).replace(/\s+/g, ' ').trim();
 	return line.length > max ? `${line.slice(0, max - 3)}...` : line;
 };
 
@@ -172,7 +179,7 @@ export async function chat(agent: Agent, options: ChatOptions = {}): Promise<voi
 	lines.rl.on('SIGINT', () => (running ? running.abort() : lines.close()));
 
 	const approve = async (request: ApprovalRequest): Promise<ApprovalDecision> => {
-		write(`${yellow(`  ${request.summary}`)}\n  approve? [y/N/a = always this session] `);
+		write(`${yellow(`  ${printable(request.summary)}`)}\n  approve? [y/N/a = always this session] `);
 		const answer = ((await lines.next()) ?? '').trim().toLowerCase();
 		if (answer === 'a' || answer === 'always') return { approved: true, remember: true };
 		if (answer === 'y' || answer === 'yes') return { approved: true };
@@ -206,7 +213,7 @@ export async function chat(agent: Agent, options: ChatOptions = {}): Promise<voi
 			for await (const event of agent.send(session, text, { approve, signal: running.signal }) as AsyncIterable<Event>) {
 				switch (event.type) {
 					case 'text':
-						write(event.delta);
+						write(printable(event.delta));
 						midLine = !event.delta.endsWith('\n');
 						break;
 					case 'tool_call':
@@ -218,7 +225,7 @@ export async function chat(agent: Agent, options: ChatOptions = {}): Promise<voi
 						break;
 					case 'error':
 						newline();
-						write(red(`Error: ${event.message}\n`));
+						write(red(`Error: ${printable(event.message)}\n`));
 						break;
 					case 'done':
 						newline();

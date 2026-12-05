@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import { join } from 'node:path';
@@ -5,6 +6,19 @@ import type { Session, SessionSummary } from '@wawjs/ai-api-schema';
 import { summarize, type ProjectRecord, type ProjectStore, type SessionStore } from './session.js';
 
 const SAFE_ID = /^[A-Za-z0-9_-]{1,64}$/;
+
+/** Renames over the record. Windows refuses while another save replaces the same file, so it waits and tries again. */
+async function replace(from: string, to: string): Promise<void> {
+	for (let attempt = 0; ; attempt++) {
+		try {
+			return await rename(from, to);
+		} catch (error) {
+			const code = (error as { code?: string }).code ?? '';
+			if (attempt >= 20 || !['EPERM', 'EACCES', 'EBUSY'].includes(code)) throw error;
+			await new Promise((resolve) => setTimeout(resolve, 10 + attempt * 10));
+		}
+	}
+}
 
 /** One JSON file per record, written atomically, in a folder on the agent host. */
 class JsonFolder<T extends { id: string }> {
@@ -16,11 +30,19 @@ class JsonFolder<T extends { id: string }> {
 	}
 
 	async save(record: T): Promise<void> {
-		await mkdir(this.folder, { recursive: true });
+		// Only the agent's own user may read the records: new folders and files are private.
+		await mkdir(this.folder, { recursive: true, mode: 0o700 });
 		const path = this.#path(record.id);
-		const temporary = `${path}.${process.pid}.tmp`;
-		await writeFile(temporary, JSON.stringify(record, null, '\t'));
-		await rename(temporary, path);
+		// A temporary name of its own for every write, so two saves of one record (in this process or
+		// in another instance on a shared folder) never write into the same temporary file.
+		const temporary = `${path}.${process.pid}.${randomBytes(6).toString('hex')}.tmp`;
+		try {
+			await writeFile(temporary, JSON.stringify(record, null, '\t'), { mode: 0o600 });
+			await replace(temporary, path);
+		} catch (error) {
+			await rm(temporary, { force: true });
+			throw error;
+		}
 	}
 
 	async get(id: string): Promise<T | undefined> {

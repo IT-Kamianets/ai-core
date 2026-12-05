@@ -119,7 +119,8 @@ export async function mcpTools(options: McpServerOptions): Promise<McpToolset> {
 				description: info.description?.trim() || info.annotations?.title || `${info.name} from the ${options.name} MCP server`,
 				input: schema,
 				access,
-				summary: (input) => `${options.name}: ${info.name} ${JSON.stringify(input)}`.slice(0, 200),
+				// The whole input: the user approves exactly what the server will get.
+				summary: (input) => `${options.name}: ${info.name} ${JSON.stringify(input)}`,
 				run: async (input, context) => resultText(await client.callTool({ name: info.name, arguments: input }, { signal: context.signal, timeout })),
 			}),
 		);
