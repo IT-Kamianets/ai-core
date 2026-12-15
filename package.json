@@ -21,6 +21,8 @@
   "files": [
     "dist",
     "README.md",
+    "AI.md",
+    "BREAKING.md",
     "LICENSE"
   ],
   "engines": {
@@ -51,13 +53,21 @@
     "build": "npm run clean && tsc -p tsconfig.json",
     "test": "npm run build && node --test \"test/**/*.test.js\"",
     "prepublishOnly": "npm test",
-    "prepare": "npm run build"
+    "prepare": "npm run build",
+    "changeset": "changeset",
+    "changeset:version": "changeset version",
+    "release": "node scripts/release.mjs",
+    "release:dry-run": "node scripts/release.mjs --dry-run",
+    "release:preview": "pkg-pr-new publish"
   },
   "devDependencies": {
+    "@changesets/changelog-github": "2.0.1",
+    "@changesets/cli": "3.2.0",
     "@modelcontextprotocol/server": "^2.4.0",
     "@types/node": "^24.19.4",
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",
+    "pkg-pr-new": "0.0.95",
     "typescript": "^7.0.2",
     "zod": "^4.6.7"
   },
