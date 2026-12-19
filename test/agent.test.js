@@ -234,6 +234,12 @@ test('a tool gets the approver of the turn for work of its own', async () => {
 	const first = await agent.run('go', { approve: async (r) => (asked.push(r.summary), { approved: true }) });
 	assert.equal(first.events.find((e) => e.type === 'tool_result').output, 'inner approved');
 	assert.deepEqual(asked, ['Inner write.']);
+	// Apps see the nested request as an approval_request event, before the tool result.
+	const types = first.events.map((e) => e.type);
+	const nested = first.events.find((e) => e.type === 'approval_request');
+	assert.deepEqual([nested.tool, nested.callId, nested.summary], ['inner.write', 'inner', 'Inner write.']);
+	assert.ok(types.indexOf('approval_request') < types.indexOf('tool_result'));
+	for (const e of first.events) assertSchema('event', e);
 	const second = await agent.run('go');
 	assert.equal(second.events.find((e) => e.type === 'tool_result').output, 'no approver');
 	assert.deepEqual(seen, ['function', 'undefined']);
