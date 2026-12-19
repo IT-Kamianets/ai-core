@@ -403,7 +403,7 @@ export class Agent {
 		}
 
 		try {
-			const output: ToolOutput = await tool.run(call.input, { sessionId, callId: call.callId, signal, cwd });
+			const output: ToolOutput = await tool.run(call.input, { sessionId, callId: call.callId, signal, cwd, ...(options.approve ? { approve: options.approve } : {}) });
 			return typeof output === 'string' ? result(output, false) : result(output.output, output.isError === true);
 		} catch (error) {
 			return result(`${tool.name} failed: ${errorMessage(error)}`, true);
