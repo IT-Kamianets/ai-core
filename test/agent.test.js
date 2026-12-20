@@ -213,3 +213,34 @@ test('createAgent rejects bad options', () => {
 	assert.throws(() => createAgent({ name: 'a', provider, tools: [{ name: 'x' }] }), /defineTool/);
 	assert.throws(() => createAgent({ name: 'a', provider, tools: [readTool, readTool] }), /two tools/);
 });
+
+test('a tool gets the approver of the turn for work of its own', async () => {
+	const seen = [];
+	const tool = defineTool({
+		name: 'work.delegate',
+		description: 'Runs work that asks on its own.',
+		input: { type: 'object', properties: {} },
+		access: ['read'],
+		run: async (_input, context) => {
+			seen.push(typeof context.approve);
+			if (!context.approve) return 'no approver';
+			const decision = await context.approve({ sessionId: context.sessionId, callId: 'inner', tool: 'inner.write', input: {}, access: ['write'], summary: 'Inner write.' });
+			return decision.approved ? 'inner approved' : 'inner denied';
+		},
+	});
+	const provider = scriptedProvider([toolStep('work.delegate', {}), textStep('done'), toolStep('work.delegate', {}), textStep('done')]);
+	const agent = createAgent({ name: 'test', provider, tools: [tool] });
+	const asked = [];
+	const first = await agent.run('go', { approve: async (r) => (asked.push(r.summary), { approved: true }) });
+	assert.equal(first.events.find((e) => e.type === 'tool_result').output, 'inner approved');
+	assert.deepEqual(asked, ['Inner write.']);
+	// Apps see the nested request as an approval_request event, before the tool result.
+	const types = first.events.map((e) => e.type);
+	const nested = first.events.find((e) => e.type === 'approval_request');
+	assert.deepEqual([nested.tool, nested.callId, nested.summary], ['inner.write', 'inner', 'Inner write.']);
+	assert.ok(types.indexOf('approval_request') < types.indexOf('tool_result'));
+	for (const e of first.events) assertSchema('event', e);
+	const second = await agent.run('go');
+	assert.equal(second.events.find((e) => e.type === 'tool_result').output, 'no approver');
+	assert.deepEqual(seen, ['function', 'undefined']);
+});

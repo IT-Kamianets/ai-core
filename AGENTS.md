@@ -38,7 +38,9 @@ project commands), one-shot runs, sessions and projects on disk, project folders
 - `npm test` builds `src/` to `dist/` and runs `node --test` on `test/**/*.test.js`. Tests import from `dist/`.
 - CI (`.github/workflows/ci.yml`) runs `npm test` on every push to `master` and on pull requests.
 - Published to npm as `@wawjs/ai-core` only from pull requests (see "Pull requests and releases").
-  Depend on framework packages through npm ranges (`"@wawjs/ai-api-schema": "^0.2.0"`).
+  Exact versions only (owner decision 2026-12-20): every dependency names one version (`"@wawjs/ai-api-schema": "0.2.1"`),
+  never `^`, `~` or `||`; `.npmrc` has `save-exact=true`. A newer framework version arrives through a pull request
+  that raises the exact version once npm serves it.
 - Tests validate every event and session against `ai-api-schema` with Ajv (`test/helpers.js`).
 
 ## Framework rules

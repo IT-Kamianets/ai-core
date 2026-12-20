@@ -67,7 +67,7 @@ const { text } = await agent.run('What is in note 7?'); // one task
 | `agent.serve(options?)` | Starts the HTTP API from `ai-api-schema`: 127.0.0.1 only by default, bearer token, SSE event streams, approvals from the app. |
 | `detectSystem()` | The OS, CPU, GPUs with video memory (nvidia-smi, Windows, macOS, lspci), RAM and free disk of the agent host. |
 | `agent.info()` | The agent's name, version, model and tools as `AgentInfo`. |
-| `defineTool(definition)` | A tool: name, description, JSON Schema input, access, optional approval summary, `run`. |
+| `defineTool(definition)` | A tool: name, description, JSON Schema input, access, optional approval summary, `run(input, context)`. The context holds `sessionId`, `callId`, `signal`, `cwd` and, when someone can approve, the turn's `approve`, for tools that run privileged work of their own. |
 | `defineProvider(definition)` | A model provider; `ai-<provider>` packages are built with it. |
 | `validate(schema, value)` | The JSON Schema check used for tool inputs. |
 | `ai-core/testing` | `scriptedProvider`, `textStep`, `toolStep`: test agents and tools without a model. |

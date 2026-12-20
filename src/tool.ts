@@ -1,5 +1,6 @@
 import type { Access } from '@wawjs/ai-api-schema';
 import type { JsonSchema } from './json-schema.js';
+import type { Approver } from './permissions.js';
 
 /** What a running tool gets besides its input. */
 export interface ToolContext {
@@ -9,6 +10,11 @@ export interface ToolContext {
 	signal: AbortSignal;
 	/** The folder the agent works in. */
 	cwd: string;
+	/**
+	 * The approver of the turn, for tools that run work of their own (a delegated plan, a sub-agent)
+	 * whose privileged steps must still ask the user. Absent when nobody can approve.
+	 */
+	approve?: Approver;
 }
 
 /** A tool returns text for the model, or text marked as an error. */

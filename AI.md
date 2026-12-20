@@ -41,7 +41,7 @@ Copy these notes into the project's `AGENTS.md` or `CLAUDE.md`:
 | `agent.createProject`, `updateProject`, `deleteProject`, `listProjects`, `getProject` | Projects (named groups of sessions). Deleting one keeps its sessions. |
 | `agent.serve(options?)` | The HTTP API: `{ url, token, close() }`. Options: `port`, `token`, `corsOrigins`, `approvalTimeoutMs`, `host`, `allowRemote`. |
 | `agent.info()` | Name, version, model and tools as `AgentInfo`. |
-| `defineTool`, `encodeToolName`, `decodeToolName` | Tools and the model-safe tool name encoding. |
+| `defineTool`, `encodeToolName`, `decodeToolName` | Tools and the model-safe tool name encoding. `run(input, context)` gets `sessionId`, `callId`, `signal`, `cwd` and the turn's `approve` when there is one. |
 | `defineProvider` | A model provider: `name`, `model`, `chat()` async generator yielding `text`, `tool_call` and `usage` chunks, optional `setup(io)` and `models()`. |
 | `validate(schema, value)` | The JSON Schema check used for tool inputs. |
 | `checkPermission`, `PermissionPolicy` | Decide allow, ask or deny. Policy: `autoApprove` (default `['read']`), `deny`, `trustedTools`. |

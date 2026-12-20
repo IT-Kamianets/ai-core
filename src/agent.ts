@@ -403,7 +403,36 @@ export class Agent {
 		}
 
 		try {
-			const output: ToolOutput = await tool.run(call.input, { sessionId, callId: call.callId, signal, cwd });
+			// Approvals a tool asks for itself (delegated work) are streamed as approval_request events too, so an
+			// app sees and answers them like the tool's own.
+			const queue: Event[] = [];
+			let wake: (() => void) | undefined;
+			const approve = options.approve;
+			const nested: Approver | undefined = approve
+				? (request) => {
+						queue.push(event({ type: 'approval_request', callId: request.callId, tool: request.tool, input: request.input, access: [...request.access], summary: request.summary } as EventBody));
+						wake?.();
+						return approve(request);
+					}
+				: undefined;
+			let settled = false;
+			const running = Promise.resolve()
+				.then(() => tool.run(call.input, { sessionId, callId: call.callId, signal, cwd, ...(nested ? { approve: nested } : {}) }))
+				.finally(() => {
+					settled = true;
+					wake?.();
+				});
+			running.catch(() => undefined);
+			while (!settled || queue.length) {
+				const next = queue.shift();
+				if (next) {
+					yield next;
+					continue;
+				}
+				await new Promise<void>((resolve) => (wake = resolve));
+				wake = undefined;
+			}
+			const output: ToolOutput = await running;
 			return typeof output === 'string' ? result(output, false) : result(output.output, output.isError === true);
 		} catch (error) {
 			return result(`${tool.name} failed: ${errorMessage(error)}`, true);
